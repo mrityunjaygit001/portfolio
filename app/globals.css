@@ -1,26 +1,330 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@theme {
+  --color-void: #050505;
+  --color-panel: #0b0b0b;
+  --color-electric: #3b82f6;
+  --color-neon: #60a5fa;
+  --color-violet: #8b5cf6;
+  --color-cyan: #22d3ee;
+  --color-mist: #9ca3af;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-grotesk), var(--font-inter), ui-sans-serif, sans-serif;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  --animate-aurora: aurora 18s ease-in-out infinite alternate;
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-spin-slow: spin 14s linear infinite;
+  --animate-shimmer: shimmer 2.6s linear infinite;
+  --animate-pulse-glow: pulse-glow 3.2s ease-in-out infinite;
+  --animate-beam: beam 9s linear infinite;
+  --animate-gradient-x: gradient-x 7s ease infinite;
+
+  @keyframes gradient-x {
+    0%,
+    100% {
+      background-position: 0% 50%;
+    }
+    50% {
+      background-position: 100% 50%;
+    }
+  }
+
+  @keyframes aurora {
+    0% {
+      transform: translate3d(-8%, -4%, 0) scale(1) rotate(0deg);
+    }
+    50% {
+      transform: translate3d(6%, 8%, 0) scale(1.15) rotate(20deg);
+    }
+    100% {
+      transform: translate3d(-4%, 4%, 0) scale(0.95) rotate(-12deg);
+    }
+  }
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-14px);
+    }
+  }
+  @keyframes shimmer {
+    from {
+      background-position: 200% 0;
+    }
+    to {
+      background-position: -200% 0;
+    }
+  }
+  @keyframes pulse-glow {
+    0%,
+    100% {
+      opacity: 0.55;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+  @keyframes beam {
+    0% {
+      transform: translateX(-120%) skewX(-18deg);
+    }
+    100% {
+      transform: translateX(340%) skewX(-18deg);
+    }
   }
 }
 
+:root {
+  color-scheme: dark;
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-void);
+  color: #fff;
+  font-family: var(--font-sans);
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: rgba(59, 130, 246, 0.35);
+  color: #fff;
+}
+
+::-webkit-scrollbar {
+  width: 9px;
+}
+::-webkit-scrollbar-track {
+  background: #050505;
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(#22d3ee, #3b82f6);
+  border-radius: 99px;
+  border: 2px solid #050505;
+}
+
+@media (pointer: fine) {
+  body.custom-cursor,
+  body.custom-cursor a,
+  body.custom-cursor button,
+  body.custom-cursor [role="button"],
+  body.custom-cursor input,
+  body.custom-cursor textarea,
+  body.custom-cursor label {
+    cursor: none;
+  }
+}
+
+/* ---------- glass + glow primitives ---------- */
+
+.glass {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.055),
+    rgba(255, 255, 255, 0.018)
+  );
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.06) inset,
+    0 20px 60px -30px rgba(0, 0, 0, 0.9);
+}
+
+.glass-strong {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.09),
+    rgba(255, 255, 255, 0.03)
+  );
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(24px) saturate(1.4);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+}
+
+/* animated conic glow border — apply to a rounded element */
+@property --gb-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+.glow-border {
+  position: relative;
+}
+.glow-border::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(
+    from var(--gb-angle, 0deg),
+    transparent 0%,
+    rgba(34, 211, 238, 0.8) 14%,
+    rgba(59, 130, 246, 0.6) 26%,
+    transparent 40%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  pointer-events: none;
+}
+.glow-border:hover::before {
+  opacity: 1;
+  animation: gb-rotate 3.2s linear infinite;
+}
+@keyframes gb-rotate {
+  to {
+    --gb-angle: 360deg;
+  }
+}
+
+.text-gradient {
+  background: linear-gradient(100deg, #fff 25%, #a5f3fc 60%, #67e8f9 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* subtle animated accent headline text — minimal cyan sweep */
+.text-gradient-vivid {
+  background: linear-gradient(100deg, #e2e8f0 0%, #67e8f9 40%, #60a5fa 60%, #e2e8f0 100%);
+  background-size: 250% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: gradient-x 8s ease infinite;
+}
+
+/* minimal primary button — quiet cyan→blue, precise glow */
+.btn-gradient {
+  position: relative;
+  color: #020617;
+  font-weight: 600;
+  background: linear-gradient(115deg, #a5f3fc, #22d3ee 45%, #38bdf8);
+  background-size: 200% 200%;
+  animation: gradient-x 9s ease infinite;
+  box-shadow:
+    0 8px 28px -12px rgba(34, 211, 238, 0.55),
+    0 0 0 1px rgba(165, 243, 252, 0.35) inset;
+  transition: box-shadow 0.35s ease, filter 0.35s ease;
+}
+.btn-gradient:hover {
+  box-shadow:
+    0 10px 38px -10px rgba(34, 211, 238, 0.7),
+    0 0 22px rgba(56, 189, 248, 0.3),
+    0 0 0 1px rgba(255, 255, 255, 0.45) inset;
+  filter: brightness(1.05);
+}
+
+/* HUD corner brackets for minimal tech panels */
+.corners {
+  position: relative;
+}
+.corners::before,
+.corners::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-color: rgba(34, 211, 238, 0.55);
+  border-style: solid;
+  transition: border-color 0.3s ease;
+  pointer-events: none;
+}
+.corners::before {
+  top: 10px;
+  left: 10px;
+  border-width: 1px 0 0 1px;
+}
+.corners::after {
+  bottom: 10px;
+  right: 10px;
+  border-width: 0 1px 1px 0;
+}
+.corners:hover::before,
+.corners:hover::after {
+  border-color: rgba(34, 211, 238, 1);
+}
+
+.text-shimmer {
+  background: linear-gradient(110deg, #9ca3af 35%, #ffffff 50%, #9ca3af 65%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 3.5s linear infinite;
+}
+
+/* film grain over everything */
+.noise-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+}
+
+.bg-grid {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 90% 70% at 50% 40%, #000 30%, transparent 75%);
+}
+
+.aurora-blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(90px);
+  will-change: transform;
+  animation: var(--animate-aurora);
+  pointer-events: none;
+}
+
+/* moving light beam inside an overflow-hidden container */
+.light-beam {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 18%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(120, 160, 255, 0.06),
+    transparent
+  );
+  animation: var(--animate-beam);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
