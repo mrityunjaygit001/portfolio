@@ -203,10 +203,10 @@ export default function Hero() {
               style={{ perspective: 800 }}
             >
               <span className="text-gradient block">
-                <FloatingLetters text= "Mrityunjay" delay={0.45} />
+                <FloatingLetters text= "Mrityunjay Mishra" delay={0.45} />
               </span>
               <span className="block text-white/90">
-                <FloatingLetters text="Mishra" delay={0.9} />
+                <FloatingLetters text="Mrityunjay Mishra" delay={0.9} />
               </span>
             </h1>
 
