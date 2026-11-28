@@ -1,4 +1,4 @@
-import { ArrowUpRight, Plus } from "lucide-react";
+import { ArrowUpRight, FolderKanban, Plus } from "lucide-react";
 import { projects, site } from "@/lib/data";
 import ProjectPreview from "@/components/ProjectPreview";
 
@@ -10,8 +10,8 @@ const stories = [
 ];
 export default function Projects() {
   return <section id="projects" className="section work-section"><div className="container">
-    <div className="section-heading"><div><p className="eyebrow">01 / SELECTED FLUTTER PROJECTS</p><h2>Different ideas.<br /><em>The same attention to detail.</em></h2></div><p>Four projects. Four different worlds.<br />Explore the interfaces and the thinking behind them.</p></div>
-    <div className="project-grid">{projects.map((project, index) => <article id={`project-${project.title.toLowerCase().replaceAll(" ", "-")}`} className="project" key={project.title}>
+    <div className="section-heading" data-reveal><div><p className="eyebrow"><FolderKanban size={13} aria-hidden="true" /> 01 / Selected Flutter projects</p><h2>Different ideas.<br /><em>The same attention to detail.</em></h2></div><p>Four projects. Four different worlds.<br />Explore the interfaces and the thinking behind them.</p></div>
+    <div className="project-grid">{projects.map((project, index) => <article id={`project-${project.title.toLowerCase().replaceAll(" ", "-")}`} className="project spotlight" key={project.title} data-reveal style={{ "--delay": `${(index % 2) * 100}ms` } as React.CSSProperties}>
       <ProjectPreview kind={index} />
       <div className="project-heading"><div><p className="eyebrow">0{index + 1} / {project.tag}</p><h3>{project.title}</h3></div><a className="round-arrow" href={`mailto:${site.email}?subject=${encodeURIComponent(`Tell me about ${project.title}`)}`} aria-label={`Ask about ${project.title}`}><ArrowUpRight size={23} /></a></div>
       <p className="project-description">{project.description}</p><ul className="tags" aria-label={`${project.title} technologies`}>{project.tech.map(tech => <li key={tech}>{tech}</li>)}</ul>
