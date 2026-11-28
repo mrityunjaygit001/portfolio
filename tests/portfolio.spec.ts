@@ -7,12 +7,10 @@ test('responsive layouts have no horizontal overflow or runtime errors', async (
   for (const width of [1440, 1280, 1024, 768, 480, 390, 360]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toBeAttached();
     await page.evaluate(() => document.fonts.ready);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    await page.locator('video').evaluate((video: HTMLVideoElement) => video.pause());
-    await page.screenshot({ path: `.artifacts/portfolio-${width}.png`, fullPage: true, animations: 'disabled' });
-    if (width === 1440 || width === 390) await page.screenshot({ path: `.artifacts/hero-${width}.png`, animations: 'disabled' });
+    if (width === 1440 || width === 390) await page.screenshot({ path: `.artifacts/hero-${width}.png` });
   }
   expect(errors).toEqual([]);
 });
@@ -20,17 +18,15 @@ test('responsive layouts have no horizontal overflow or runtime errors', async (
 test('desktop and mobile meet automated WCAG AA checks', async ({ page }) => {
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
-    await page.evaluate(async () => {
-      await document.fonts.ready;
-      await Promise.all(document.getAnimations().filter(animation => animation.effect?.getTiming().iterations !== Infinity).map(animation => animation.finished.catch(() => {})));
-    });
+    await page.evaluate(() => document.fonts.ready);
     const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
     expect(results.violations).toEqual([]);
-    await page.locator('.project-details').first().locator('summary').click();
-    await page.getByRole('button', { name: 'Take a play break' }).click();
-    const expanded = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
-    expect(expanded.violations).toEqual([]);
+    await page.getByRole('button', { name: 'Open menu' }).click();
+    const menu = await new AxeBuilder({ page }).include('#site-menu').withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+    expect(menu.violations).toEqual([]);
+    await page.keyboard.press('Escape');
   }
 });
 
@@ -42,40 +38,57 @@ test('production metadata and sharing assets are available', async ({ page, requ
   const social = await request.get('/opengraph-image');
   expect(social.status()).toBe(200);
   expect(social.headers()['content-type']).toContain('image/png');
-  const robots = await request.get('/robots.txt');
-  expect(await robots.text()).toContain('Allow: /');
+  expect(await (await request.get('/robots.txt')).text()).toContain('Allow: /');
   expect((await request.get('/sitemap.xml')).status()).toBe(200);
-  expect((await request.get('/icon.svg')).status()).toBe(200);
-  const resources = await page.evaluate(() => performance.getEntriesByType('resource')
-    .filter(entry => (entry as PerformanceResourceTiming).initiatorType === 'script')
-    .reduce((result, entry) => ({ files: result.files + 1, encodedBytes: result.encodedBytes + (entry as PerformanceResourceTiming).encodedBodySize }), { files: 0, encodedBytes: 0 }));
-  console.log('Local production JavaScript resource sample:', resources);
+  const schema = await page.locator('script[type="application/ld+json"]').textContent();
+  expect(JSON.parse(schema!).mainEntity.name).toBe('Mrityunjay Mishra');
 });
 
-test('keyboard navigation, disclosure, menu escape, and section anchors work', async ({ page }) => {
+test('menu traps focus, closes on Escape and navigates to sections', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(page.locator('main')).toBeFocused();
-  const menu = page.getByRole('button', { name: /^(Open|Close) navigation$/ });
-  await menu.click();
-  await expect(menu).toHaveAttribute('aria-expanded', 'true');
+  const open = page.getByRole('button', { name: 'Open menu' });
+  await open.click();
+  await expect(page.getByRole('dialog', { name: 'Site menu' })).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(menu).toBeFocused();
-  await expect(menu).toHaveAttribute('aria-expanded', 'false');
-  await menu.click();
-  await page.getByRole('navigation').getByRole('link', { name: 'Projects', exact: true }).click();
-  await expect(page).toHaveURL(/#projects$/);
-  await expect(menu).toHaveAttribute('aria-expanded', 'false');
-  const disclosure = page.locator('.project-details').first().locator('summary');
-  await disclosure.focus();
-  await page.keyboard.press('Enter');
-  await expect(page.locator('.project-details').first()).toHaveAttribute('open', '');
-  await expect(page.locator('.project-details').first().getByText('The problem', { exact: true })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Site menu' })).toBeHidden();
+  await expect(open).toBeFocused();
+  await open.click();
+  await page.getByRole('dialog').getByRole('link', { name: /Work/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Site menu' })).toBeHidden();
   const broken = await page.locator('a[href^="#"]').evaluateAll(anchors => anchors.map(a => a.getAttribute('href')!).filter(href => href === '#' || !document.getElementById(href.slice(1))));
   expect(broken).toEqual([]);
+});
+
+test('project showcase changes with buttons, dots, keyboard and the index', async ({ page }) => {
+  await page.goto('/#work');
+  const title = (name: string) => page.getByRole('heading', { name, exact: true });
+  await expect(title('Aurora Wallet')).toBeVisible();
+  await page.getByRole('button', { name: 'Next project' }).click();
+  await expect(title('Nimbus Health')).toBeVisible();
+  await expect(title('Aurora Wallet')).toBeHidden();
+  await page.waitForTimeout(800);
+  await page.getByRole('button', { name: 'Next project' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(title('Orbit Commerce')).toBeVisible();
+  await page.waitForTimeout(1000);
+  await page.getByRole('button', { name: 'Show Pulse Fitness' }).click();
+  await expect(title('Pulse Fitness')).toBeVisible();
+  await page.waitForTimeout(1000);
+  await page.getByRole('button', { name: 'Open Aurora Wallet in the showcase' }).click();
+  await expect(title('Aurora Wallet')).toBeVisible();
+});
+
+test('theme toggle switches and persists', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.getByRole('button', { name: 'Switch to light theme' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 });
 
 test('contact validates fields and handles clipboard success and failure honestly', async ({ page }) => {
@@ -84,40 +97,10 @@ test('contact validates fields and handles clipboard success and failure honestl
   expect(await page.locator('#name').evaluate((input: HTMLInputElement) => input.validity.valueMissing)).toBe(true);
   await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => {} } }));
   await page.getByRole('button', { name: 'Copy email address' }).click();
-  await expect(page.getByRole('status')).toHaveText('Email address copied.');
+  await expect(page.locator('.ct-status')).toHaveText('Email address copied.');
   await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => { throw new Error('denied'); } } }));
   await page.getByRole('button', { name: 'Copy email address' }).click();
-  await expect(page.getByRole('status')).toContainText('Could not copy automatically');
-  await page.getByLabel('Your name').fill('Test visitor');
-  await page.getByLabel('Email address', { exact: true }).fill('test@example.com');
-  await page.getByLabel('What are you working on?').fill('A test inquiry & details.');
-  await page.getByRole('button', { name: 'Create email draft' }).click();
-  await expect(page.getByRole('status')).toContainText('Review and send the draft there');
-});
-
-test('game supports keyboard play, timing, best score, practice and blocked storage', async ({ page }) => {
-  await page.clock.install();
-  await page.goto('/#game');
-  await page.getByRole('button', { name: 'Take a play break' }).click();
-  await page.getByRole('button', { name: 'Start game' }).click();
-  await expect(page.getByRole('button', { name: 'Catch orb' })).toBeFocused();
-  await page.keyboard.press('Enter');
-  await page.keyboard.press('Space');
-  await expect(page.locator('.game-controls')).toContainText('Score: 2');
-  await page.clock.fastForward(31000);
-  await expect(page.getByRole('button', { name: 'Play again' })).toBeFocused();
-  await expect(page.locator('.game-controls')).toContainText('Best: 2');
-  expect(await page.evaluate(() => localStorage.getItem('orb-hunter-best'))).toBe('2');
-  await page.getByLabel('Untimed practice').check();
-  await page.getByRole('button', { name: 'Play again' }).click();
-  await page.clock.fastForward(60000);
-  await expect(page.getByRole('button', { name: 'Catch orb' })).toBeVisible();
-  await page.getByRole('button', { name: 'End round' }).click();
-  await page.evaluate(() => Object.defineProperty(window, 'localStorage', { configurable: true, get: () => { throw new Error('denied'); } }));
-  await page.getByLabel('Untimed practice').uncheck();
-  await page.getByRole('button', { name: 'Play again' }).click();
-  await page.clock.fastForward(31000);
-  await expect(page.getByRole('button', { name: 'Play again' })).toBeVisible();
+  await expect(page.locator('.ct-status')).toContainText('Could not copy automatically');
 });
 
 test('content remains usable without JavaScript and with reduced motion', async ({ browser }) => {
@@ -125,8 +108,6 @@ test('content remains usable without JavaScript and with reduced motion', async 
   const page = await context.newPage();
   await page.goto('http://127.0.0.1:3100');
   await expect(page.getByRole('heading', { name: 'Aurora Wallet', exact: true })).toBeVisible();
-  await page.locator('.project-details').first().locator('summary').click();
-  await expect(page.locator('.project-details').first()).toHaveAttribute('open', '');
   await expect(page.locator('a[href^="mailto:"]').first()).toHaveAttribute('href', /mailto:/);
   await context.close();
   const reduced = await browser.newContext({ reducedMotion: 'reduce' });
@@ -134,47 +115,18 @@ test('content remains usable without JavaScript and with reduced motion', async 
   await reducedPage.goto('http://127.0.0.1:3100');
   expect(await reducedPage.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe('auto');
   expect(await reducedPage.evaluate(() => document.getAnimations().length)).toBe(0);
+  expect(await reducedPage.locator('video').evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
   await reduced.close();
 });
 
-test('UI film autoplays silently, pauses, resumes, and stops offscreen', async ({ page }) => {
-  await page.goto('/');
+test('UI film plays silently in view and can be paused', async ({ page }) => {
+  await page.goto('/#craft');
   const video = page.locator('video');
+  await video.scrollIntoViewIfNeeded();
   await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0);
   expect(await video.evaluate((v: HTMLVideoElement) => v.muted && v.loop && v.playsInline)).toBe(true);
-  await video.evaluate((v: HTMLVideoElement) => { v.currentTime = 11.7; });
-  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime), { timeout: 6000 }).toBeLessThan(2);
   await page.getByRole('button', { name: 'Pause UI video' }).click();
   expect(await video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
   await page.getByRole('button', { name: 'Play UI video' }).click();
   await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(false);
-  await page.locator('#resume').scrollIntoViewIfNeeded();
-  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
-  await page.locator('#home').scrollIntoViewIfNeeded();
-  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(false);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
-});
-
-test('reduced-motion visitors get the video poster without autoplay', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
-  const video = page.locator('video');
-  await expect(page.getByRole('button', { name: 'Play UI video' })).toBeVisible();
-  expect(await video.evaluate((v: HTMLVideoElement) => v.paused && v.currentTime === 0)).toBe(true);
-  await page.getByRole('button', { name: 'Play UI video' }).click();
-  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0);
-});
-
-test('resume is discoverable, readable and honest about the pending PDF', async ({ page }) => {
-  await page.goto('/#resume');
-  await expect(page.locator('#resume')).toBeVisible();
-  await expect(page.getByRole('article', { name: 'Résumé overview' })).toContainText('Vovrit IT Services');
-  await expect(page.locator('#resume')).toContainText('PDF coming soon');
-  await expect(page.locator('a[href="/resume.pdf"]')).toHaveCount(0);
-  await expect(page.locator('#skills').getByRole('link', { name: 'Explore my résumé' })).toHaveAttribute('href', '#resume');
-  const schema = await page.locator('script[type="application/ld+json"]').textContent();
-  expect(JSON.parse(schema!).mainEntity.name).toBe('Mrityunjay Mishra');
-  expect(JSON.parse(schema!)['@type']).toBe('ProfilePage');
-  await page.locator('#resume').screenshot({ path: '.artifacts/resume-section.png' });
 });

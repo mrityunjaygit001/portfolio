@@ -1,29 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, Instrument_Serif, JetBrains_Mono } from "next/font/google";
+import { Inter_Tight, Instrument_Serif, Jost } from "next/font/google";
 import "./globals.css";
 import { site } from "@/lib/data";
 import { siteUrl } from "@/lib/site-url";
 
-const archivo = Archivo({
-  variable: "--font-archivo",
-  subsets: ["latin"],
-  axes: ["wdth"],
-  display: "swap",
-});
+const sans = Inter_Tight({ variable: "--font-sans", subsets: ["latin"], display: "swap" });
+const serif = Instrument_Serif({ variable: "--font-serif", subsets: ["latin"], weight: "400", style: ["normal", "italic"], display: "swap" });
+const display = Jost({ variable: "--font-display", subsets: ["latin"], display: "swap" });
 
-const serif = Instrument_Serif({
-  variable: "--font-serif",
-  subsets: ["latin"],
-  weight: "400",
-  style: ["normal", "italic"],
-  display: "swap",
-});
-
-const mono = JetBrains_Mono({
-  variable: "--font-mono",
-  subsets: ["latin"],
-  display: "swap",
-});
+/** Applies the saved theme before first paint so there is no flash. */
+const themeScript = `document.documentElement.classList.add("js");try{var t=localStorage.getItem("theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl ?? "http://localhost:3000"),
@@ -60,7 +46,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#efebe3",
+  themeColor: "#0a0c0f",
   width: "device-width",
   initialScale: 1,
 };
@@ -71,11 +57,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${archivo.variable} ${serif.variable} ${mono.variable}`}>
-      <body>
-        <noscript><style>{`.menu-toggle, .contact-grid form, .film-control { display: none !important; } @media (max-width: 799px) { .navigation { flex-wrap: wrap; padding-block: 16px; } .nav-links { position: static; display: flex; flex-wrap: wrap; width: 100%; padding: 0; box-shadow: none; border: 0; gap: 16px; } .nav-contact { margin: 0; } }`}</style></noscript>
-        {children}
-      </body>
+    <html lang="en" className={`${sans.variable} ${serif.variable} ${display.variable}`} suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head>
+      <body>{children}</body>
     </html>
   );
 }
