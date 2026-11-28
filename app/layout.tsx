@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { site } from "@/lib/data";
+import { siteUrl } from "@/lib/site-url";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -16,6 +17,9 @@ const grotesk = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl ?? "http://localhost:3000"),
+  ...(siteUrl ? { alternates: { canonical: "/" } } : {}),
+  icons: { icon: "/icon.svg" },
   title: {
     default: `${site.name} — Flutter Developer & UI/UX Designer`,
     template: `%s — ${site.name}`,
@@ -31,6 +35,8 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: site.name }],
   openGraph: {
+    siteName: `${site.name} — Portfolio`,
+    ...(siteUrl ? { url: siteUrl } : {}),
     title: `${site.name} — Flutter Developer`,
     description: site.tagline,
     type: "website",
@@ -45,7 +51,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#050505",
+  themeColor: "#fcfaff",
   width: "device-width",
   initialScale: 1,
 };
@@ -57,7 +63,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${inter.variable} ${grotesk.variable}`}>
-      <body>{children}</body>
+      <body>
+        <noscript><style>{`.menu-toggle, .contact-grid form, .film-control { display: none !important; } @media (max-width: 799px) { .navigation { flex-wrap: wrap; padding-block: 16px; } .nav-links { position: static; display: flex; flex-wrap: wrap; width: 100%; padding: 0; box-shadow: none; border: 0; gap: 16px; } .nav-contact { margin: 0; } }`}</style></noscript>
+        {children}
+      </body>
     </html>
   );
 }

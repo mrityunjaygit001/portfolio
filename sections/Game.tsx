@@ -1,159 +1,47 @@
-"use client";
-
+﻿"use client";
 import { useEffect, useRef, useState } from "react";
-import dynamic from "next/dynamic";
-import { motion, AnimatePresence } from "framer-motion";
-import { Gamepad2, Play, RotateCcw, Trophy, Timer, Crosshair } from "lucide-react";
-import SectionHeading from "@/components/ui/SectionHeading";
-import Reveal from "@/components/ui/Reveal";
-
-const OrbGame = dynamic(() => import("@/components/three/OrbGame"), { ssr: false });
-
-const GAME_SECONDS = 30;
+import { ArrowUpRight, RotateCcw } from "lucide-react";
 const BEST_KEY = "orb-hunter-best";
-
+function readBest() {
+  try { const value = Number(localStorage.getItem(BEST_KEY)); return Number.isFinite(value) && value > 0 ? value : 0; } catch { return 0; }
+}
 export default function Game() {
+  const [open, setOpen] = useState(false);
   const [phase, setPhase] = useState<"idle" | "playing" | "done">("idle");
   const [score, setScore] = useState(0);
-  const [timeLeft, setTimeLeft] = useState(GAME_SECONDS);
+  const [time, setTime] = useState(30);
   const [best, setBest] = useState(0);
-  const playingRef = useRef(false);
+  const [position, setPosition] = useState({x: 50, y: 50});
+  const [untimed, setUntimed] = useState(false);
+  const deadline = useRef(0);
   const scoreRef = useRef(0);
-
-  // load persisted best after hydration (async callback keeps the effect pure)
+  const target = useRef<HTMLButtonElement>(null);
+  const replay = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    const raf = requestAnimationFrame(() =>
-      setBest(Number(localStorage.getItem(BEST_KEY) ?? 0))
-    );
-    return () => cancelAnimationFrame(raf);
-  }, []);
-
-  useEffect(() => {
-    playingRef.current = phase === "playing";
     if (phase !== "playing") return;
-    const id = setInterval(() => {
-      setTimeLeft((t) => {
-        if (t <= 1) {
-          clearInterval(id);
-          setPhase("done");
-          const final = scoreRef.current;
-          const prevBest = Number(localStorage.getItem(BEST_KEY) ?? 0);
-          if (final > prevBest) localStorage.setItem(BEST_KEY, String(final));
-          setBest(Math.max(prevBest, final));
-          return 0;
-        }
-        return t - 1;
-      });
-    }, 1000);
-    return () => clearInterval(id);
-  }, [phase]);
-
-  const start = () => {
-    scoreRef.current = 0;
-    setScore(0);
-    setTimeLeft(GAME_SECONDS);
-    setPhase("playing");
-  };
-
-  const handlePop = () => {
+    target.current?.focus({preventScroll: true});
+    if (untimed) return;
+    const tick = setInterval(() => {
+      const remaining = Math.max(0, Math.ceil((deadline.current - Date.now()) / 1000));
+      setTime(remaining);
+      if (remaining === 0) {
+        const record = Math.max(readBest(), scoreRef.current);
+        try { localStorage.setItem(BEST_KEY, String(record)); } catch { /* Storage is optional. */ }
+        setBest(record);
+        setPhase("done");
+      }
+    }, 200);
+    return () => clearInterval(tick);
+  }, [phase, untimed]);
+  useEffect(() => { if (phase === "done") replay.current?.focus({preventScroll: true}); }, [phase]);
+  function start() { scoreRef.current = 0; setScore(0); setTime(30); setPosition({x: 50, y: 50}); setBest(readBest()); deadline.current = Date.now() + 30000; setPhase("playing"); }
+  function hit() {
+    if (phase !== "playing" || (!untimed && Date.now() >= deadline.current)) return;
     scoreRef.current += 1;
-    setScore((s) => s + 1);
-  };
-
-  return (
-    <section id="game" className="relative overflow-hidden py-28 md:py-36">
-      <div
-        aria-hidden
-        className="absolute left-1/2 top-1/2 h-[30rem] w-[46rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-cyan-600/[0.06] blur-[130px]"
-      />
-      <div className="mx-auto max-w-5xl px-6">
-        <SectionHeading
-          eyebrow="Mini Game"
-          title="Orb Hunter"
-          subtitle="Because a portfolio should be fun too — pop as many orbs as you can in 30 seconds."
-        />
-
-        <Reveal>
-          <div className="glass glow-border corners relative overflow-hidden rounded-[2rem]">
-            {/* HUD */}
-            <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 border-b border-white/8 px-6 py-4">
-              <div className="flex items-center gap-2 text-sm font-semibold text-white">
-                <Gamepad2 size={16} className="text-cyan-400" />
-                Orb Hunter
-              </div>
-              <div className="flex items-center gap-3 text-xs font-semibold">
-                <span className="glass inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-cyan-300">
-                  <Crosshair size={12} /> Score: {score}
-                </span>
-                <span
-                  className={`glass inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 ${
-                    phase === "playing" && timeLeft <= 5 ? "text-rose-400" : "text-blue-300"
-                  }`}
-                >
-                  <Timer size={12} /> {timeLeft}s
-                </span>
-                <span className="glass inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sky-300">
-                  <Trophy size={12} /> Best: {best}
-                </span>
-              </div>
-            </div>
-
-            {/* arena */}
-            <div className="relative h-[26rem] md:h-[30rem]">
-              <OrbGame playingRef={playingRef} onPop={handlePop} />
-
-              <AnimatePresence>
-                {phase !== "playing" && (
-                  <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.35 }}
-                    className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-5 bg-[#050505]/55 backdrop-blur-[3px]"
-                  >
-                    {phase === "done" ? (
-                      <>
-                        <motion.p
-                          initial={{ scale: 0.7, opacity: 0 }}
-                          animate={{ scale: 1, opacity: 1 }}
-                          transition={{ type: "spring", stiffness: 260, damping: 16 }}
-                          className="font-display text-4xl font-bold text-gradient-vivid md:text-5xl"
-                        >
-                          {score} orbs!
-                        </motion.p>
-                        <p className="text-sm text-gray-400">
-                          {score >= best && score > 0
-                            ? "New personal best — certified orb hunter 🏆"
-                            : "Nice reflexes. One more round?"}
-                        </p>
-                        <button
-                          onClick={start}
-                          className="btn-gradient inline-flex items-center gap-2 rounded-full px-7 py-3 text-sm font-semibold"
-                        >
-                          <RotateCcw size={15} /> Play Again
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        <p className="max-w-sm px-6 text-center text-sm text-gray-300">
-                          Click the glowing orbs as fast as you can. They teleport and
-                          speed up with every hit.
-                        </p>
-                        <button
-                          onClick={start}
-                          className="btn-gradient inline-flex items-center gap-2 rounded-full px-8 py-3.5 text-sm font-semibold"
-                        >
-                          <Play size={15} /> Start Game
-                        </button>
-                      </>
-                    )}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          </div>
-        </Reveal>
-      </div>
-    </section>
-  );
+    setScore(scoreRef.current);
+    setPosition({x: 12 + Math.random() * 76, y: 16 + Math.random() * 68});
+  }
+  return <section id="game" className="container playground-section"><div className="playground-intro"><div><p className="eyebrow">OFF THE CLOCK</p><h2>A small experiment in play.</h2><p>Orb Hunter. A quick reflex break between the serious stuff.</p></div><button className="button button-outline" aria-expanded={open} aria-controls="orb-playground" onClick={() => { setOpen(!open); setPhase("idle"); setBest(readBest()); }}>{open ? "Close playground" : "Take a play break"} <ArrowUpRight size={17} /></button></div>
+    {open && <div id="orb-playground" className="game-panel"><div className="game-controls"><span>ORB HUNTER</span><span>Score: {score} · {untimed ? "Practice" : `${time}s`} · Best: {best}</span></div><p id="game-instructions">Click or tap the orb, or focus it and press Enter / Space. Catch as many as you can in 30 seconds. Choose practice for no time limit.</p><div className="game-arena">{phase === "playing" ? <button ref={target} className="game-orb" aria-label="Catch orb" onClick={hit} style={{left: `${position.x}%`, top: `${position.y}%`}}>+</button> : <div className="game-start"><p role="status">{phase === "done" ? `${score} orbs caught. Ready for another round?` : "A little focus. A little fun."}</p><label className="practice-toggle"><input type="checkbox" checked={untimed} onChange={e => setUntimed(e.target.checked)} /> Untimed practice</label><button ref={replay} className="button button-primary" onClick={start}>{phase === "done" ? "Play again" : "Start game"} <RotateCcw size={16} /></button></div>}</div>{phase === "playing" && <button className="text-link end-game" onClick={() => setPhase("done")}>End round</button>}</div>}
+  </section>;
 }
