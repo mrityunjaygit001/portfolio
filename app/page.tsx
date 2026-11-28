@@ -2,7 +2,7 @@
 import path from "node:path";
 import Navbar from "@/components/Navbar";
 import SmoothScroll from "@/components/SmoothScroll";
-import Hero from "@/sections/Hero";
+import HeroEnergy from "@/sections/HeroEnergy";
 import HeroVideo from "@/sections/HeroVideo";
 import Statement from "@/sections/Statement";
 import Flight from "@/sections/Flight";
@@ -65,7 +65,7 @@ export default function Home() {
     <SmoothScroll />
     <Navbar />
     <main id="main" tabIndex={-1}>
-      {heroVideo ? <HeroVideo {...heroVideo} /> : <Hero />}
+      {heroVideo ? <HeroVideo {...heroVideo} /> : <HeroEnergy />}
       <Statement />
       <Flight />
       <About portrait={portrait} />

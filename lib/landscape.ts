@@ -98,11 +98,6 @@ export function facets(points: [number, number][], seed: number, opts: { window?
   return d;
 }
 
-/** Thin lit edge along a ridge: the sunlit crest line. */
-export function crest(points: [number, number][]) {
-  return `M${points.map(([x, y]) => `${f(x)} ${f(y)}`).join("L")}`;
-}
-
 /** Pine-tree silhouettes standing on a ridge. */
 export function treeLine(points: [number, number][], seed: number, opts: { min: number; max: number; density: number }) {
   const r = rng(seed);
@@ -122,38 +117,3 @@ export function treeLine(points: [number, number][], seed: number, opts: { min: 
   }
   return d;
 }
-
-/** A jagged cave mouth: a full-bleed rock frame with an irregular opening (even-odd fill). */
-export function cavePath(seed: number) {
-  const r = rng(seed);
-  const cx = 820;
-  const cy = 470;
-  const steps = 120;
-  const pts: string[] = [];
-  let wobble = 0;
-  for (let i = 0; i < steps; i++) {
-    const a = (i / steps) * Math.PI * 2;
-    wobble = wobble * 0.72 + (r() - 0.5) * 0.12;
-    const overhang = Math.sin(a) < 0 && Math.cos(a) > 0 ? 0.86 : 1;
-    const rx = 720 * (1 + wobble) * overhang;
-    const ry = 440 * (1 + wobble * 1.4) * overhang;
-    pts.push(`${f(cx + Math.cos(a) * rx)} ${f(cy + Math.sin(a) * ry)}`);
-  }
-  return `M-900 -900H${W + 900}V${H + 900}H-900Z M${pts.join("L")}Z`;
-}
-
-/** Bushy ground line for the foreground. */
-export function groundPath(seed: number) {
-  const r = rng(seed);
-  const pts: [number, number][] = [];
-  for (let x = -60; x <= W + 60; x += 9) {
-    const bush = Math.abs(Math.sin(x * 0.045 + r())) * 18 + r() * 14;
-    pts.push([x, 690 - bush]);
-  }
-  return areaPath(pts, H + 900);
-}
-
-/** A standing figure seen from behind, hands in pockets. Feet at (0, 0), ~118 units tall. */
-export const FIGURE =
-  "M0 -118a9.5 9.5 0 1 1 0 19a9.5 9.5 0 1 1 0-19Z" +
-  "M-8 -98C-15 -97-19.5-94-20.5-87L-23-60C-23.4-56.6-21.6-54.4-18.6-54L-16.4-50-14.8-27-13.6 0H-4.2L-2.6-27-0.6-46H0.6L2.6-27 4.2 0H13.6L14.8-27 16.4-50 18.6-54C21.6-54.4 23.4-56.6 23-60L20.5-87C19.5-94 15-97 8-98Z";
