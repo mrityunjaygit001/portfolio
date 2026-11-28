@@ -1,5 +1,4 @@
-import Navbar from "@/components/Navbar";
-import Effects from "@/components/Effects";
+﻿import Navbar from "@/components/Navbar";
 import Hero from "@/sections/Hero";
 import Projects from "@/sections/Projects";
 import About from "@/sections/About";
@@ -31,7 +30,6 @@ export default function Home() {
       },
     }).replace(/</g, "\\u003c") }} />
     <a className="skip-link" href="#main">Skip to content</a>
-    <Effects />
     <Navbar />
     <main id="main" tabIndex={-1}>
       <Hero /><Projects /><Skills /><About /><Experience /><Resume />

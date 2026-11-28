@@ -1,11 +1,11 @@
-"use client";
+﻿"use client";
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, FileText, FolderKanban, Menu, Sparkles, UserRound, X } from "lucide-react";
+import { ArrowUpRight, Menu, X } from "lucide-react";
 const links = [
-  { label: "Projects", href: "#projects", icon: FolderKanban },
-  { label: "Skills", href: "#skills", icon: Sparkles },
-  { label: "About", href: "#about", icon: UserRound },
-  { label: "Résumé", href: "#resume", icon: FileText },
+  { label: "Projects", href: "#projects" },
+  { label: "Skills", href: "#skills" },
+  { label: "About", href: "#about" },
+  { label: "Résumé", href: "#resume" },
 ];
 export default function Navbar() {
   const [open, setOpen] = useState(false);
@@ -45,10 +45,11 @@ export default function Navbar() {
     if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
   }}>
     <nav className="container navigation" aria-label="Main navigation">
-      <a className="brand" href="#home" aria-label="Mrityunjay Mishra, home" onClick={() => setOpen(false)}><span className="brand-mark" aria-hidden="true">MM</span><span className="brand-name">Mrityunjay <b>Mishra</b></span></a>
+      <a className="brand" href="#home" aria-label="Mrityunjay Mishra, home" onClick={() => setOpen(false)}>m<span>.</span></a>
+      <span className="nav-note">DEVELOPER & DESIGNER</span>
       <button ref={toggle} className="menu-toggle" aria-expanded={open} aria-controls="navigation-links" aria-label={open ? "Close navigation" : "Open navigation"} onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>
       <div id="navigation-links" className={`nav-links ${open ? "is-open" : ""}`}>
-        {links.map(({ href, label, icon: Icon }) => <a key={href} href={href} aria-current={active === href ? "location" : undefined} onClick={() => setOpen(false)}><Icon size={15} aria-hidden="true" />{label}</a>)}
+        {links.map(link => <a key={link.href} href={link.href} aria-current={active === link.href ? "location" : undefined} onClick={() => setOpen(false)}>{link.label}</a>)}
         <a className="nav-contact" href="#contact" onClick={() => setOpen(false)}>Let’s talk <ArrowUpRight size={16} /></a>
       </div>
     </nav>

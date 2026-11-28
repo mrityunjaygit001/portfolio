@@ -4,8 +4,8 @@ import { site } from "@/lib/data";
 export default function Resume() {
   return <section id="resume" className="section resume-section" aria-labelledby="resume-heading">
     <div className="container resume-grid">
-      <div className="resume-copy" data-reveal>
-        <p className="eyebrow"><FileText size={13} aria-hidden="true" /> The short version / Résumé</p>
+      <div className="resume-copy">
+        <p className="eyebrow">THE SHORT VERSION / RÉSUMÉ</p>
         <h2 id="resume-heading">The person.<br />The skills.<br /><em>The full picture.</em></h2>
         <p>Looking for a Flutter developer who cares about the interface as much as the implementation? Here’s my experience at a glance.</p>
         <div className="resume-actions">
@@ -13,7 +13,7 @@ export default function Resume() {
         </div>
         <p className="resume-note">{site.resumeUrl ? "Read online or save a copy for later." : "Explore the profile below. The downloadable résumé will be added here."}</p>
       </div>
-      <article className="resume-document spotlight" aria-label="Résumé overview" data-reveal>
+      <article className="resume-document" aria-label="Résumé overview">
         <div className="resume-document-top"><span>CURRICULUM VITAE</span><FileText size={20} /></div>
         <h3>{site.name}</h3><p className="resume-role">Flutter Developer & UI/UX Designer</p>
         <p className="resume-location">{site.location} · {site.experience} of professional experience</p>
