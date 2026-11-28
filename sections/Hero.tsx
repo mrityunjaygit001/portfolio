@@ -1,18 +1,21 @@
-import { ArrowDown, ArrowUpRight, Code2, PenTool, Layers } from "lucide-react";
+import { ArrowDown, ArrowUpRight } from "lucide-react";
 import { site } from "@/lib/data";
 import UIShowreel from "@/components/UIShowreel";
 
 export default function Hero() {
-  return <section id="home" className="hero container">
-    <div className="hero-copy">
-      <p className="eyebrow hero-label"><span className="status-dot" /> FLUTTER DEVELOPER & UI/UX DESIGNER</p>
-      <h1>Great apps.<br /><em>Good energy.</em><br />Built with care<span className="headline-dot">.</span></h1>
-      <p className="hero-intro">I’m <strong>{site.name}</strong>, a Flutter developer in India. I turn ideas into colorful, intuitive mobile experiences—from the first design to the final interaction.</p>
-      <div className="hero-actions"><a className="button button-primary" href="#projects">Explore projects <ArrowDown size={17} /></a><a className="button button-outline" href="#resume">View résumé <ArrowUpRight size={17} /></a></div>
-      <div className="hero-specialties"><span><Code2 size={15} /> Flutter & Dart</span><span><PenTool size={15} /> UI/UX design</span><span><Layers size={15} /> Full stack</span></div>
-      <div className="hero-note"><span className="tiny-mark">↳</span><div>Currently building at <strong>{site.company}</strong><span>Thoughtful interfaces. Solid engineering.</span></div></div>
+  return <section id="home" className="hero">
+    <div className="container">
+      <div className="hero-meta" aria-hidden="true"><span>Portfolio — 2026</span><span>Flutter / UI·UX / Full stack</span><span>Based in {site.location}</span></div>
+      <h1 className="hero-name"><span>Mrityunjay</span><span>Mishra<i className="hero-star" aria-hidden="true">✱</i></span></h1>
+      <div className="hero-grid">
+        <div className="hero-copy">
+          <p className="hero-tagline">Great apps. <em>Good energy.</em> Built with care.</p>
+          <p className="hero-intro">Flutter developer at <strong>{site.company}</strong>. I design and build mobile apps end to end, from the first Figma frame to the last pixel of the release build.</p>
+          <div className="hero-actions"><a className="button button-primary" href="#projects">See the work <ArrowDown size={17} /></a><a className="button button-outline" href="#resume">Résumé <ArrowUpRight size={17} /></a></div>
+        </div>
+        <UIShowreel />
+      </div>
     </div>
-    <UIShowreel />
-    <div className="hero-bottom"><span>FROM A GOOD IDEA TO A GREAT EXPERIENCE</span><a href="#projects">SCROLL TO EXPLORE <ArrowDown size={13} /></a><span>DESIGN + CODE + A LITTLE PLAY</span></div>
+    <div className="marquee" aria-hidden="true"><div className="marquee-track">{Array.from({ length: 2 }).map((_, k) => <span key={k}>{["Flutter", "Dart", "Firebase", "Riverpod", "Bloc", "Figma", "REST APIs", "Node.js", "UI/UX", "Motion"].map(t => <span key={t}>{t}<b>✱</b></span>)}</span>)}</div></div>
   </section>;
 }

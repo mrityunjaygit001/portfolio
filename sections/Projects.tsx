@@ -1,4 +1,5 @@
 import { ArrowUpRight, Plus } from "lucide-react";
+import Label from "@/components/Label";
 import { projects, site } from "@/lib/data";
 import ProjectPreview from "@/components/ProjectPreview";
 
@@ -10,10 +11,10 @@ const stories = [
 ];
 export default function Projects() {
   return <section id="projects" className="section work-section"><div className="container">
-    <div className="section-heading"><div><p className="eyebrow">01 / SELECTED FLUTTER PROJECTS</p><h2>Different ideas.<br /><em>The same attention to detail.</em></h2></div><p>Four projects. Four different worlds.<br />Explore the interfaces and the thinking behind them.</p></div>
+    <Label n="01">Selected work</Label><div className="section-heading"><div><h2>Different ideas. <em>The same attention to detail.</em></h2></div><p>Four projects. Four different worlds.<br />Explore the interfaces and the thinking behind them.</p></div>
     <div className="project-grid">{projects.map((project, index) => <article id={`project-${project.title.toLowerCase().replaceAll(" ", "-")}`} className="project" key={project.title}>
       <ProjectPreview kind={index} />
-      <div className="project-heading"><div><p className="eyebrow">0{index + 1} / {project.tag}</p><h3>{project.title}</h3></div><a className="round-arrow" href={`mailto:${site.email}?subject=${encodeURIComponent(`Tell me about ${project.title}`)}`} aria-label={`Ask about ${project.title}`}><ArrowUpRight size={23} /></a></div>
+      <div className="project-heading"><div><p className="project-tag">0{index + 1} — {project.tag}</p><h3>{project.title}</h3></div><a className="round-arrow" href={`mailto:${site.email}?subject=${encodeURIComponent(`Tell me about ${project.title}`)}`} aria-label={`Ask about ${project.title}`}><ArrowUpRight size={23} /></a></div>
       <p className="project-description">{project.description}</p><ul className="tags" aria-label={`${project.title} technologies`}>{project.tech.map(tech => <li key={tech}>{tech}</li>)}</ul>
       <details className="project-details"><summary>Explore the project <Plus size={17} /></summary><dl><dt>The problem</dt><dd>{stories[index].problem}</dd><dt>Technical focus</dt><dd>{stories[index].focus}</dd><dt>The approach</dt><dd>{stories[index].approach}</dd><dt>The result</dt><dd>{stories[index].result}</dd><dt>Role & contribution</dt><dd>Project-specific ownership details are not published yet. Get in touch for a walkthrough.</dd></dl><p className="project-availability">Demo and source links are not published yet.</p></details>
     </article>)}</div>

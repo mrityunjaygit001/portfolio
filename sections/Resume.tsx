@@ -1,11 +1,12 @@
 import { ArrowDownToLine, ArrowUpRight, FileText } from "lucide-react";
+import Label from "@/components/Label";
 import { site } from "@/lib/data";
 
 export default function Resume() {
   return <section id="resume" className="section resume-section" aria-labelledby="resume-heading">
     <div className="container resume-grid">
       <div className="resume-copy">
-        <p className="eyebrow">THE SHORT VERSION / RÉSUMÉ</p>
+        <Label>The short version</Label>
         <h2 id="resume-heading">The person.<br />The skills.<br /><em>The full picture.</em></h2>
         <p>Looking for a Flutter developer who cares about the interface as much as the implementation? Here’s my experience at a glance.</p>
         <div className="resume-actions">
